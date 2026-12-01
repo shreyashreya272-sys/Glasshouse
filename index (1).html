@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glasshouse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111c16">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--night:#111c16;--fern:#2b4536;--parch:#efe6d2;--brass:#c9a24b;--ion:#7fd6c2;--rose:#d08a8f;--dim:rgba(239,230,210,.62)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--parch);font-family:ui-serif,"New York",Georgia,serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:linear-gradient(180deg,var(--night),#22392c) fixed;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(120px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-size:34px;font-weight:600;margin:0}
+h2{font-size:20px;font-weight:500;color:var(--brass);margin:30px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.term{font-style:italic;color:var(--dim);margin:2px 0 16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.gear{color:var(--brass);font-size:15px;padding:8px 0 8px 12px}
+.panel{border:1px solid rgba(201,162,75,.6);border-radius:22px;padding:18px;background:rgba(17,28,22,.55)}
+.small{font-size:13px;color:var(--dim)}
+.big{font-size:48px;font-weight:300;font-variant-numeric:tabular-nums;color:var(--ion);text-shadow:0 0 14px rgba(127,214,194,.5);margin:2px 0 10px}
+.big.over{color:var(--rose);text-shadow:0 0 14px rgba(208,138,143,.5)}
+.bar{height:8px;border-radius:8px;border:1px solid rgba(239,230,210,.25);overflow:hidden}
+.bar i{display:block;height:100%;min-width:6px;border-radius:8px;background:var(--ion);box-shadow:0 0 8px var(--ion)}
+.bar.over i{background:var(--rose);box-shadow:0 0 8px var(--rose)}
+.meta{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.row{padding:11px 0;border-bottom:1px solid rgba(239,230,210,.12)}
+.line{display:flex;align-items:center;gap:10px}
+.line .g{width:26px;text-align:center}
+.line .t{flex:1}
+.line .a{font-variant-numeric:tabular-nums}
+.row .bar{margin:8px 0 0 36px;height:6px}
+.date{display:block;font-size:12px;color:var(--dim)}
+.x{color:var(--dim);font-size:20px;padding:4px 6px}
+.empty{color:var(--dim);padding:8px 0}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:var(--brass);color:var(--night);font-size:17px;font-weight:600;padding:15px 30px;border-radius:40px;box-shadow:0 0 22px rgba(201,162,75,.45)}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#182a20;border-top:1px solid var(--brass);border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.sheet h3{margin:0 0 14px;font-weight:500;font-size:22px;color:var(--brass)}
+.sheet label{display:block;font-size:13px;color:var(--dim);margin:12px 0 4px}
+.sheet input,.sheet select{width:100%;font:inherit;font-size:16px;color:var(--parch);background:var(--night);border:1px solid rgba(239,230,210,.3);border-radius:12px;padding:12px}
+.sheet input:focus,.sheet select:focus{outline:2px solid var(--ion);border-color:transparent}
+.btns{display:flex;gap:10px;margin-top:20px}
+.btns button{flex:1;padding:13px;border-radius:30px;border:1px solid var(--brass);font-size:16px}
+.btns .go{background:var(--brass);color:var(--night);font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Glasshouse</h1><button class="gear" id="openBudget">Set budget</button></div>
+  <p class="term" id="term"></p>
+  <section class="panel" id="summary"></section>
+  <h2>Where it went</h2>
+  <div id="cats"></div>
+  <h2>This month’s entries</h2>
+  <div id="list"></div>
+</main>
+<button class="fab" id="openAdd">+ Add expense</button>
+<div id="scrim" hidden></div>
+
+<form class="sheet" id="addSheet" hidden>
+  <h3>Add expense</h3>
+  <label for="f-title">What was it for?</label>
+  <input id="f-title" placeholder="e.g. Tesco shop" autocomplete="off">
+  <label for="f-amt">Amount in £</label>
+  <input id="f-amt" inputmode="decimal" placeholder="0.00" required>
+  <label for="f-cat">Category</label>
+  <select id="f-cat"></select>
+  <div class="btns"><button type="button" class="cancel">Cancel</button><button class="go">Save expense</button></div>
+</form>
+
+<form class="sheet" id="budgetSheet" hidden>
+  <h3>Monthly budget</h3>
+  <label for="f-budget">Amount in £</label>
+  <input id="f-budget" inputmode="decimal" required>
+  <div class="btns"><button type="button" class="cancel">Cancel</button><button class="go">Save budget</button></div>
+</form>
+
+<script>
+const CATS=[["Rent & bills","🏠"],["Groceries","🌿"],["Formal hall & college food","🍽️"],["Pubs & socials","🍷"],["Bike & transport","🚲"],["Books & printing","📖"],["Other","✨"]];
+const KEY="glasshouse-v1";
+let S={budget:900,items:[]};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.items))S=d}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const gbp=v=>(v<0?"-":"")+"£"+Math.abs(v).toFixed(2);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=s=>{const v=parseFloat(String(s).replace(",","."));return v>0?v:null};
+
+function render(){
+  const now=new Date(),m=now.getMonth(),y=now.getFullYear();
+  const items=S.items.filter(i=>{const d=new Date(i.date);return d.getMonth()===m&&d.getFullYear()===y}).sort((a,b)=>b.date-a.date);
+  const spent=items.reduce((t,i)=>t+i.amount,0),left=S.budget-spent,over=left<0;
+  const days=new Date(y,m+1,0).getDate()-now.getDate()+1;
+  const term=m>=9?"Michaelmas":m<=2?"Hilary":m<=5?"Trinity":"Long Vacation";
+  $("#term").textContent=term+" ledger";
+  $("#summary").innerHTML=`<div class="small">${over?"Over budget by":"Left to spend"}</div>
+    <div class="big ${over?"over":""}">${gbp(Math.abs(left))}</div>
+    <div class="bar ${over?"over":""}"><i style="width:${Math.min(100,spent/S.budget*100)}%"></i></div>
+    <div class="meta"><span>${gbp(spent)} of ${gbp(S.budget)}</span><span>${over?"":gbp(left/days)+" a day for "+days+" days"}</span></div>`;
+  $("#cats").innerHTML=CATS.map(([n,g])=>{
+    const a=items.filter(i=>i.cat===n).reduce((t,i)=>t+i.amount,0);
+    return `<div class="row"><div class="line"><span class="g">${g}</span><span class="t">${esc(n)}</span><span class="a">${gbp(a)}</span></div>
+    <div class="bar"><i style="width:${spent?a/spent*100:0}%"></i></div></div>`}).join("");
+  $("#list").innerHTML=items.length?items.map(i=>{
+    const g=(CATS.find(c=>c[0]===i.cat)||[0,"✨"])[1];
+    return `<div class="row"><div class="line"><span class="g">${g}</span><span class="t">${esc(i.title)}<span class="date">${new Date(i.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span><span class="a">${gbp(i.amount)}</span><button class="x" data-id="${i.id}" aria-label="Delete ${esc(i.title)}">×</button></div></div>`}).join("")
+    :`<p class="empty">Nothing logged this month. Tap Add expense to log your first spend.</p>`;
+}
+
+function openSheet(el){$("#scrim").hidden=false;el.hidden=false}
+function closeSheets(){$("#scrim").hidden=true;$("#addSheet").hidden=true;$("#budgetSheet").hidden=true}
+
+$("#f-cat").innerHTML=CATS.map(([n])=>`<option>${esc(n)}</option>`).join("");
+$("#openAdd").onclick=()=>{$("#addSheet").reset();openSheet($("#addSheet"));$("#f-amt").focus()};
+$("#openBudget").onclick=()=>{$("#f-budget").value=S.budget;openSheet($("#budgetSheet"))};
+$("#scrim").onclick=closeSheets;
+document.querySelectorAll(".cancel").forEach(b=>b.onclick=closeSheets);
+
+$("#addSheet").onsubmit=e=>{
+  e.preventDefault();
+  const v=num($("#f-amt").value);if(!v){$("#f-amt").focus();return}
+  const cat=$("#f-cat").value;
+  S.items.push({id:Date.now(),title:$("#f-title").value.trim()||cat,amount:v,cat,date:Date.now()});
+  save();closeSheets();render();
+};
+$("#budgetSheet").onsubmit=e=>{
+  e.preventDefault();
+  const v=num($("#f-budget").value);if(v){S.budget=v;save()}
+  closeSheets();render();
+};
+$("#list").onclick=e=>{
+  const b=e.target.closest("[data-id]");if(!b)return;
+  if(confirm("Delete this expense?")){S.items=S.items.filter(i=>String(i.id)!==b.dataset.id);save();render()}
+};
+
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
